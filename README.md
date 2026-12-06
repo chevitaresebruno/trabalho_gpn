@@ -140,7 +140,7 @@ pela UBS, e reporte de inconsistência com retorno da curadoria ao cidadão.
 
 ## Relatório e apresentação
 
-- [`report/main.pdf`](report/main.pdf) — relatório completo (54 páginas, ABNT sóbrio):
+- [`report/main.pdf`](report/main.pdf) — relatório completo (39 páginas, ABNT sóbrio):
   modelo de negócio, requisitos e histórias, fichas dos processos, BPMN, validação
   por traces, interfaces, rastreabilidade e apêndices;
 - [`report/main.typ`](report/main.typ) / [`report/template.typ`](report/template.typ)

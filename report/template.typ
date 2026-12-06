@@ -22,7 +22,7 @@
       ]
     },
   )
-  set text(font: ("Times New Roman", "Liberation Serif", "libertinus serif"), size: 12pt)
+  set text(font: ("Times New Roman", "Liberation Serif", "libertinus serif"), size: 12pt, lang: "pt")
   set par(justify: true, leading: 0.92em, spacing: 1.42em)
   set heading(numbering: "1.1")
   show heading: set text(size: 12pt, weight: "bold")
