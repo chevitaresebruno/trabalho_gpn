@@ -14,7 +14,7 @@ def main() -> None:
     if OUT.exists():
         OUT.unlink()
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.write(ROOT / "report" / "main.pdf", "relatorio/relatorio.pdf")
+        archive.write(ROOT / "report" / "main.pdf", "relatorio.pdf")
         for item in sorted((ROOT / "report" / "processos").iterdir()):
             if item.is_file():
                 archive.write(item, f"processos/{item.name}")
