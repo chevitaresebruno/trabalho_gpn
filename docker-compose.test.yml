@@ -1,0 +1,33 @@
+name: saude-cidada-test
+
+services:
+  db-test:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: gpn_test
+      POSTGRES_USER: gpn
+      POSTGRES_PASSWORD: gpn
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gpn -d gpn_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    networks: [test]
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  backend-tests:
+    build:
+      context: ./backend
+      target: testing
+    environment:
+      DATABASE_URL: postgresql+psycopg://gpn:gpn@db-test:5432/gpn_test
+      JWT_SECRET: test-secret-with-enough-length-123456
+      SEED_DEMO: "false"
+    depends_on:
+      db-test:
+        condition: service_healthy
+    networks: [test]
+
+networks:
+  test:

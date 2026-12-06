@@ -1,0 +1,72 @@
+name: saude-cidada
+
+services:
+  db:
+    image: postgres:17-alpine
+    # Sem "ports:" — o Postgres não é publicado no host. Só a rede interna.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gpn}
+      POSTGRES_USER: ${POSTGRES_USER:-gpn}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gpn}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [backend]
+    restart: unless-stopped
+
+  db-init:
+    build: ./backend
+    command: ["python", "-m", "health_care.init_db"]
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    networks: [backend]
+    restart: "no"
+
+  api:
+    build: ./backend
+    command: ["uvicorn", "health_care.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    env_file: .env
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    networks: [backend, edge]
+    expose: ["8000"]
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "health_care.worker"]
+    env_file: .env
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    healthcheck:
+      disable: true
+    networks: [backend]
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [edge]
+    restart: unless-stopped
+
+networks:
+  edge:
+  backend:
+    internal: true
+
+volumes:
+  pgdata:

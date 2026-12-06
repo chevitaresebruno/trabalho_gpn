@@ -1,0 +1,41 @@
+TRABALHO DE GERÊNCIA DE PROCESSOS DE NEGÓCIO — ENTREGA FINAL
+Instituto Federal do Espírito Santo — Bacharelado em Sistemas de Informação
+Professor: (conforme disciplina)
+Integrante: Bruno da Fonseca Chevitarese
+Trabalho em grupo unipessoal — conforme acordo com o professor
+
+TEMA
+Processos de negócio do módulo Saúde do superapp Cidadão Digital: publicação
+de dados oficiais e acompanhamento vacinal na Grande Vitória/ES.
+
+ REPOSITÓRIO GITHUB
+https://github.com/chevitaresebruno/cidadao-digital-saude
+(substitua pela URL definitiva após a criação do repositório remoto)
+
+CONTEÚDO DO REPOSITÓRIO
+- backend/        API FastAPI dos processos P1 e P2 (Python 3.14), com testes.
+- frontend/       Protótipo de alta fidelidade (React + Tailwind + Leaflet).
+- report/         Relatório (Typst/PDF), BPMNs editáveis e imagens.
+- apresentacao/   Slides da apresentação (Typst/PDF).
+- docker-compose.yml, Dockerfile: execução completa com PostgreSQL interno.
+
+COMO EXECUTAR O PROTÓTIPO
+1. Copie .env.example para .env (ou use o .env de desenvolvimento).
+2. docker compose up --build -d
+3. Acesse http://localhost:8080 (documentação em /api/docs).
+4. Contas demo (senha demo1234):
+   - cidadao@demo.com (cidadão)
+   - staff@demo.com (curadoria)
+   - ubs@demo.com (UBS Jardim Camburi)
+
+O Postgres não é publicado no host (rede interna do Compose). Para inspecionar
+o banco: docker compose exec db psql -U gpn -d gpn.
+
+TESTES
+- make test         (unitários)
+- make test-docker  (unitários + integração com Postgres efêmero)
+
+ARTEFATOS
+- relatorio/relatorio.pdf
+- processos/ (BPMN 2.0.2 editáveis, IRs e imagens SVG)
+- apresentacao/apresentacao.pdf (e fontes editáveis em Typst)
