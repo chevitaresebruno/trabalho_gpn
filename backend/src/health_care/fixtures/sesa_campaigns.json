@@ -1,0 +1,41 @@
+{
+  "source": "sesa-es",
+  "campaigns": [
+    {
+      "external_id": "sesa:influenza-2026",
+      "name": "Campanha de Influenza 2026",
+      "vaccine": "Influenza",
+      "target_group": "Idosos, gestantes e crianças de 6 meses a 5 anos",
+      "starts_on": "2026-01-15",
+      "ends_on": "2026-12-31",
+      "unit_external_id": "osm:ubs-jardim-camburi"
+    },
+    {
+      "external_id": "sesa:multivacinacao-2026",
+      "name": "Multivacinação infantil",
+      "vaccine": "Tríplice viral e HPV",
+      "target_group": "Crianças e adolescentes de 9 a 14 anos",
+      "starts_on": "2026-11-01",
+      "ends_on": "2027-01-31",
+      "unit_external_id": "osm:ubs-sao-pedro"
+    },
+    {
+      "external_id": "sesa:covid-reforco-2027",
+      "name": "Reforço COVID-19",
+      "vaccine": "COVID-19 (reforço)",
+      "target_group": "Adultos acima de 60 anos e imunossuprimidos",
+      "starts_on": "2026-09-01",
+      "ends_on": "2027-06-30",
+      "unit_external_id": "osm:upa-serra"
+    },
+    {
+      "external_id": "sesa:campanha-invalida-demo",
+      "name": "Campanha com período invertido (registro inválido)",
+      "vaccine": "Teste",
+      "target_group": "N/A",
+      "starts_on": "2026-12-20",
+      "ends_on": "2026-12-01",
+      "unit_external_id": "osm:ubs-jardim-camburi"
+    }
+  ]
+}

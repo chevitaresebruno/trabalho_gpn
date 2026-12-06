@@ -1,0 +1,117 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "osm:ubs-jardim-camburi",
+      "geometry": { "type": "Point", "coordinates": [-40.2826, -20.2588] },
+      "properties": {
+        "name": "UBS Jardim Camburi",
+        "unit_type": "ubs",
+        "address": "Rua Carlos Martins, 154",
+        "neighborhood": "Jardim Camburi",
+        "city": "Vitória",
+        "services": ["Vacinação", "Clínica geral", "Odontologia"],
+        "opening_hours": "07h às 17h"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "osm:ubs-praia-do-sua",
+      "geometry": { "type": "Point", "coordinates": [-40.2930, -20.3180] },
+      "properties": {
+        "name": "UBS Praia do Suá",
+        "unit_type": "ubs",
+        "address": "Rua Eugênio Netto, 172",
+        "neighborhood": "Praia do Suá",
+        "city": "Vitória",
+        "services": ["Vacinação", "Puericultura", "Pré-natal"],
+        "opening_hours": "07h às 19h"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "osm:ubs-sao-pedro",
+      "geometry": { "type": "Point", "coordinates": [-40.3050, -20.3350] },
+      "properties": {
+        "name": "UBS São Pedro",
+        "unit_type": "ubs",
+        "address": "Rua São Pedro, 45",
+        "neighborhood": "São Pedro",
+        "city": "Vitória",
+        "services": ["Vacinação", "Clínica geral"],
+        "opening_hours": "07h às 17h"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "osm:ubs-vila-velha-centro",
+      "geometry": { "type": "Point", "coordinates": [-40.2920, -20.3290] },
+      "properties": {
+        "name": "UBS Vila Velha Centro",
+        "unit_type": "ubs",
+        "address": "Av. Jerônimo Monteiro, 500",
+        "neighborhood": "Centro",
+        "city": "Vila Velha",
+        "services": ["Vacinação", "Exames", "Clínica geral"],
+        "opening_hours": "07h às 18h"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "osm:upa-serra",
+      "geometry": { "type": "Point", "coordinates": [-40.3080, -20.1280] },
+      "properties": {
+        "name": "UPA Serra",
+        "unit_type": "upa",
+        "address": "Av. Central, 1200",
+        "neighborhood": "Central Carapina",
+        "city": "Serra",
+        "services": ["Urgência e emergência", "Raio-X", "Pediatria"],
+        "opening_hours": "24 horas"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "osm:ubs-campo-grande",
+      "geometry": { "type": "Point", "coordinates": [-40.3980, -20.3650] },
+      "properties": {
+        "name": "UBS Campo Grande",
+        "unit_type": "ubs",
+        "address": "Rua Campo Grande, 89",
+        "neighborhood": "Campo Grande",
+        "city": "Cariacica",
+        "services": ["Vacinação", "Pré-natal", "Odontologia"],
+        "opening_hours": "07h às 17h"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "osm:ubs-jacaraipe",
+      "geometry": { "type": "Point", "coordinates": [-40.2200, -20.1600] },
+      "properties": {
+        "name": "UBS Jacaraípe",
+        "unit_type": "ubs",
+        "address": "Av. Abido Saadi, 330",
+        "neighborhood": "Jacaraípe",
+        "city": "Serra",
+        "services": ["Vacinação", "Clínica geral"],
+        "opening_hours": "07h às 17h"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "osm:unidade-invalida-demo",
+      "geometry": { "type": "Point", "coordinates": [-46.6333, -23.5505] },
+      "properties": {
+        "name": "UBS fora da área de cobertura (registro inválido)",
+        "unit_type": "ubs",
+        "address": "Rua Exemplo, 1",
+        "neighborhood": "Centro",
+        "city": "São Paulo",
+        "services": ["Vacinação"],
+        "opening_hours": "07h às 17h"
+      }
+    }
+  ]
+}
