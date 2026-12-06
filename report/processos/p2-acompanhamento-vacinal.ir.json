@@ -1,0 +1,360 @@
+{
+  "version": "1.1",
+  "collaboration": {
+    "id": "vac_collab",
+    "participants": [
+      {
+        "id": "part_cidadao_v",
+        "name": "Cidadão",
+        "process": {
+          "id": "proc_cidadao_v",
+          "name": "Regularizar o esquema vacinal"
+        },
+        "nodes": [
+          {
+            "id": "cv_start",
+            "type": "messageStartEvent",
+            "name": "Lembrete de dose recebido"
+          },
+          {
+            "id": "cv_view",
+            "type": "userTask",
+            "name": "Conferir doses em aberto"
+          },
+          {
+            "id": "cv_decide",
+            "type": "exclusiveGateway",
+            "name": "Agendar agora?"
+          },
+          {
+            "id": "cv_request",
+            "type": "sendTask",
+            "name": "Enviar solicitação"
+          },
+          {
+            "id": "cv_wait",
+            "type": "receiveTask",
+            "name": "Aguardar resposta da UBS"
+          },
+          {
+            "id": "cv_decide2",
+            "type": "exclusiveGateway",
+            "name": "Vaga obtida?"
+          },
+          {
+            "id": "cv_go",
+            "type": "userTask",
+            "name": "Comparecer à UBS"
+          },
+          {
+            "id": "cv_end_ok",
+            "type": "endEvent",
+            "name": "Dose agendada"
+          },
+          {
+            "id": "cv_end_defer",
+            "type": "endEvent",
+            "name": "Decidir depois"
+          },
+          {
+            "id": "cv_end_wait",
+            "type": "endEvent",
+            "name": "Aguardar nova janela"
+          }
+        ],
+        "flows": [
+          {
+            "id": "cvf1",
+            "from": "cv_start",
+            "to": "cv_view"
+          },
+          {
+            "id": "cvf2",
+            "from": "cv_view",
+            "to": "cv_decide"
+          },
+          {
+            "id": "cvf3",
+            "from": "cv_decide",
+            "to": "cv_request",
+            "name": "sim",
+            "condition": "usuario.escolheuAgendar == true"
+          },
+          {
+            "id": "cvf4",
+            "from": "cv_decide",
+            "to": "cv_end_defer",
+            "name": "não",
+            "isDefault": true
+          },
+          {
+            "id": "cvf5",
+            "from": "cv_request",
+            "to": "cv_wait"
+          },
+          {
+            "id": "cvf6",
+            "from": "cv_wait",
+            "to": "cv_decide2"
+          },
+          {
+            "id": "cvf7",
+            "from": "cv_decide2",
+            "to": "cv_go",
+            "name": "confirmada",
+            "condition": "resposta.status == 'confirmada'"
+          },
+          {
+            "id": "cvf8",
+            "from": "cv_decide2",
+            "to": "cv_end_wait",
+            "name": "sem vaga",
+            "isDefault": true
+          },
+          {
+            "id": "cvf9",
+            "from": "cv_go",
+            "to": "cv_end_ok"
+          }
+        ]
+      },
+      {
+        "id": "part_app_v",
+        "name": "App Cidadão Digital",
+        "process": {
+          "id": "proc_app_v",
+          "name": "Monitoramento e mediação vacinal",
+          "lanes": [
+            {
+              "id": "lane_v_aut",
+              "name": "Automação"
+            },
+            {
+              "id": "lane_v_reg",
+              "name": "Atendimento"
+            }
+          ]
+        },
+        "nodes": [
+          {
+            "id": "av_start",
+            "type": "startEvent",
+            "name": "Rota diária de verificação",
+            "lane": "lane_v_aut"
+          },
+          {
+            "id": "av_detect",
+            "type": "serviceTask",
+            "name": "Detectar dose em atraso",
+            "lane": "lane_v_aut"
+          },
+          {
+            "id": "av_decide_open",
+            "type": "exclusiveGateway",
+            "name": "Dose atrasada?",
+            "lane": "lane_v_aut"
+          },
+          {
+            "id": "av_timer",
+            "type": "intermediateTimerEvent",
+            "name": "Reavaliar em 7 dias",
+            "timer": "P7D",
+            "lane": "lane_v_aut"
+          },
+          {
+            "id": "av_notify",
+            "type": "sendTask",
+            "name": "Notificar cidadão",
+            "lane": "lane_v_aut"
+          },
+          {
+            "id": "av_recv",
+            "type": "receiveTask",
+            "name": "Receber solicitação",
+            "lane": "lane_v_reg"
+          },
+          {
+            "id": "av_validate",
+            "type": "businessRuleTask",
+            "name": "Validar elegibilidade",
+            "lane": "lane_v_reg"
+          },
+          {
+            "id": "av_decide_valid",
+            "type": "exclusiveGateway",
+            "name": "Solicitação válida?",
+            "lane": "lane_v_reg"
+          },
+          {
+            "id": "av_invalid",
+            "type": "endEvent",
+            "name": "Comunicar pendência",
+            "lane": "lane_v_reg"
+          },
+          {
+            "id": "av_forward",
+            "type": "sendTask",
+            "name": "Encaminhar à UBS",
+            "lane": "lane_v_reg"
+          },
+          {
+            "id": "av_wait",
+            "type": "receiveTask",
+            "name": "Receber resposta da UBS",
+            "lane": "lane_v_reg"
+          },
+          {
+            "id": "av_route",
+            "type": "exclusiveGateway",
+            "name": "Há vaga?",
+            "lane": "lane_v_reg"
+          },
+          {
+            "id": "av_confirm",
+            "type": "endEvent",
+            "name": "Notificar confirmação",
+            "lane": "lane_v_reg"
+          },
+          {
+            "id": "av_reject",
+            "type": "endEvent",
+            "name": "Notificar recusa",
+            "lane": "lane_v_reg"
+          }
+        ],
+        "flows": [
+          {
+            "id": "avf0",
+            "from": "av_start",
+            "to": "av_detect"
+          },
+          {
+            "id": "avf1",
+            "from": "av_detect",
+            "to": "av_decide_open"
+          },
+          {
+            "id": "avf2",
+            "from": "av_decide_open",
+            "to": "av_notify",
+            "name": "sim",
+            "condition": "esquema.doseAtrasada == true"
+          },
+          {
+            "id": "avf3",
+            "from": "av_decide_open",
+            "to": "av_timer",
+            "name": "não",
+            "isDefault": true
+          },
+          {
+            "id": "avf4",
+            "from": "av_timer",
+            "to": "av_detect"
+          },
+          {
+            "id": "avf5",
+            "from": "av_notify",
+            "to": "av_recv"
+          },
+          {
+            "id": "avf6",
+            "from": "av_recv",
+            "to": "av_validate"
+          },
+          {
+            "id": "avf7",
+            "from": "av_validate",
+            "to": "av_decide_valid"
+          },
+          {
+            "id": "avf8",
+            "from": "av_decide_valid",
+            "to": "av_forward",
+            "name": "válida",
+            "condition": "elegivel == true"
+          },
+          {
+            "id": "avf9",
+            "from": "av_decide_valid",
+            "to": "av_invalid",
+            "name": "inválida",
+            "isDefault": true
+          },
+          {
+            "id": "avf10",
+            "from": "av_forward",
+            "to": "av_wait"
+          },
+          {
+            "id": "avf11",
+            "from": "av_wait",
+            "to": "av_route"
+          },
+          {
+            "id": "avf12",
+            "from": "av_route",
+            "to": "av_confirm",
+            "name": "sim",
+            "condition": "resposta.status == 'confirmada'"
+          },
+          {
+            "id": "avf13",
+            "from": "av_route",
+            "to": "av_reject",
+            "name": "não",
+            "isDefault": true
+          }
+        ]
+      },
+      {
+        "id": "part_ubs_v",
+        "name": "UBS de referência"
+      }
+    ],
+    "messageFlows": [
+      {
+        "id": "mv_lembrete",
+        "name": "lembrete de dose",
+        "from": "av_notify",
+        "to": "cv_start"
+      },
+      {
+        "id": "mv_solicitacao",
+        "name": "solicitação de agendamento",
+        "from": "cv_request",
+        "to": "av_recv"
+      },
+      {
+        "id": "mv_pendencia",
+        "name": "esquema irregular",
+        "from": "av_invalid",
+        "to": "cv_wait"
+      },
+      {
+        "id": "mv_encaminhamento",
+        "name": "pedido de vaga",
+        "from": "av_forward",
+        "to": "part_ubs_v"
+      },
+      {
+        "id": "mv_resposta",
+        "name": "confirmação ou recusa",
+        "from": "part_ubs_v",
+        "to": "av_wait"
+      },
+      {
+        "id": "mv_confirmado",
+        "name": "data e local",
+        "from": "av_confirm",
+        "to": "cv_wait"
+      },
+      {
+        "id": "mv_recusa",
+        "name": "sem vaga",
+        "from": "av_reject",
+        "to": "cv_wait"
+      }
+    ]
+  }
+}

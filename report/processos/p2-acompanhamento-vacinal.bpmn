@@ -1,0 +1,534 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="bpmn-builder" exporterVersion="1.4.0">
+  <bpmn:collaboration id="vac_collab">
+    <bpmn:participant id="part_cidadao_v" name="Cidadão" processRef="proc_cidadao_v" />
+    <bpmn:participant id="part_app_v" name="App Cidadão Digital" processRef="proc_app_v" />
+    <bpmn:participant id="part_ubs_v" name="UBS de referência" />
+    <bpmn:messageFlow id="mv_lembrete" sourceRef="av_notify" targetRef="cv_start" name="lembrete de dose" />
+    <bpmn:messageFlow id="mv_solicitacao" sourceRef="cv_request" targetRef="av_recv" name="solicitação de agendamento" />
+    <bpmn:messageFlow id="mv_pendencia" sourceRef="av_invalid" targetRef="cv_wait" name="esquema irregular" />
+    <bpmn:messageFlow id="mv_encaminhamento" sourceRef="av_forward" targetRef="part_ubs_v" name="pedido de vaga" />
+    <bpmn:messageFlow id="mv_resposta" sourceRef="part_ubs_v" targetRef="av_wait" name="confirmação ou recusa" />
+    <bpmn:messageFlow id="mv_confirmado" sourceRef="av_confirm" targetRef="cv_wait" name="data e local" />
+    <bpmn:messageFlow id="mv_recusa" sourceRef="av_reject" targetRef="cv_wait" name="sem vaga" />
+  </bpmn:collaboration>
+  <bpmn:process id="proc_cidadao_v" isExecutable="true" name="Regularizar o esquema vacinal">
+    <bpmn:startEvent id="cv_start" name="Lembrete de dose recebido">
+      <bpmn:outgoing>cvf1</bpmn:outgoing>
+      <bpmn:messageEventDefinition />
+    </bpmn:startEvent>
+    <bpmn:userTask id="cv_view" name="Conferir doses em aberto">
+      <bpmn:incoming>cvf1</bpmn:incoming>
+      <bpmn:outgoing>cvf2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="cv_decide" name="Agendar agora?" default="cvf4">
+      <bpmn:incoming>cvf2</bpmn:incoming>
+      <bpmn:outgoing>cvf3</bpmn:outgoing>
+      <bpmn:outgoing>cvf4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="cv_request" name="Enviar solicitação">
+      <bpmn:incoming>cvf3</bpmn:incoming>
+      <bpmn:outgoing>cvf5</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="cv_wait" name="Aguardar resposta da UBS">
+      <bpmn:incoming>cvf5</bpmn:incoming>
+      <bpmn:outgoing>cvf6</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:exclusiveGateway id="cv_decide2" name="Vaga obtida?" default="cvf8">
+      <bpmn:incoming>cvf6</bpmn:incoming>
+      <bpmn:outgoing>cvf7</bpmn:outgoing>
+      <bpmn:outgoing>cvf8</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="cv_go" name="Comparecer à UBS">
+      <bpmn:incoming>cvf7</bpmn:incoming>
+      <bpmn:outgoing>cvf9</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="cv_end_ok" name="Dose agendada">
+      <bpmn:incoming>cvf9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="cv_end_defer" name="Decidir depois">
+      <bpmn:incoming>cvf4</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="cv_end_wait" name="Aguardar nova janela">
+      <bpmn:incoming>cvf8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="cvf1" sourceRef="cv_start" targetRef="cv_view" />
+    <bpmn:sequenceFlow id="cvf2" sourceRef="cv_view" targetRef="cv_decide" />
+    <bpmn:sequenceFlow id="cvf3" sourceRef="cv_decide" targetRef="cv_request" name="sim">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">usuario.escolheuAgendar == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="cvf4" sourceRef="cv_decide" targetRef="cv_end_defer" name="não" />
+    <bpmn:sequenceFlow id="cvf5" sourceRef="cv_request" targetRef="cv_wait" />
+    <bpmn:sequenceFlow id="cvf6" sourceRef="cv_wait" targetRef="cv_decide2" />
+    <bpmn:sequenceFlow id="cvf7" sourceRef="cv_decide2" targetRef="cv_go" name="confirmada">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">resposta.status == 'confirmada'</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="cvf8" sourceRef="cv_decide2" targetRef="cv_end_wait" name="sem vaga" />
+    <bpmn:sequenceFlow id="cvf9" sourceRef="cv_go" targetRef="cv_end_ok" />
+  </bpmn:process>
+  <bpmn:process id="proc_app_v" isExecutable="true" name="Monitoramento e mediação vacinal">
+    <bpmn:laneSet>
+      <bpmn:lane id="lane_v_aut" name="Automação">
+        <bpmn:flowNodeRef>av_start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_detect</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_decide_open</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_timer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_notify</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_v_reg" name="Atendimento">
+        <bpmn:flowNodeRef>av_recv</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_validate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_decide_valid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_invalid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_forward</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_wait</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_route</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_confirm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>av_reject</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="av_start" name="Rota diária de verificação">
+      <bpmn:outgoing>avf0</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="av_detect" name="Detectar dose em atraso">
+      <bpmn:incoming>avf0</bpmn:incoming>
+      <bpmn:incoming>avf4</bpmn:incoming>
+      <bpmn:outgoing>avf1</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="av_decide_open" name="Dose atrasada?" default="avf3">
+      <bpmn:incoming>avf1</bpmn:incoming>
+      <bpmn:outgoing>avf2</bpmn:outgoing>
+      <bpmn:outgoing>avf3</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="av_timer" name="Reavaliar em 7 dias">
+      <bpmn:incoming>avf3</bpmn:incoming>
+      <bpmn:outgoing>avf4</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="av_notify" name="Notificar cidadão">
+      <bpmn:incoming>avf2</bpmn:incoming>
+      <bpmn:outgoing>avf5</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="av_recv" name="Receber solicitação">
+      <bpmn:incoming>avf5</bpmn:incoming>
+      <bpmn:outgoing>avf6</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:businessRuleTask id="av_validate" name="Validar elegibilidade">
+      <bpmn:incoming>avf6</bpmn:incoming>
+      <bpmn:outgoing>avf7</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="av_decide_valid" name="Solicitação válida?" default="avf9">
+      <bpmn:incoming>avf7</bpmn:incoming>
+      <bpmn:outgoing>avf8</bpmn:outgoing>
+      <bpmn:outgoing>avf9</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="av_invalid" name="Comunicar pendência">
+      <bpmn:incoming>avf9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="av_forward" name="Encaminhar à UBS">
+      <bpmn:incoming>avf8</bpmn:incoming>
+      <bpmn:outgoing>avf10</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="av_wait" name="Receber resposta da UBS">
+      <bpmn:incoming>avf10</bpmn:incoming>
+      <bpmn:outgoing>avf11</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:exclusiveGateway id="av_route" name="Há vaga?" default="avf13">
+      <bpmn:incoming>avf11</bpmn:incoming>
+      <bpmn:outgoing>avf12</bpmn:outgoing>
+      <bpmn:outgoing>avf13</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="av_confirm" name="Notificar confirmação">
+      <bpmn:incoming>avf12</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="av_reject" name="Notificar recusa">
+      <bpmn:incoming>avf13</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="avf0" sourceRef="av_start" targetRef="av_detect" />
+    <bpmn:sequenceFlow id="avf1" sourceRef="av_detect" targetRef="av_decide_open" />
+    <bpmn:sequenceFlow id="avf2" sourceRef="av_decide_open" targetRef="av_notify" name="sim">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">esquema.doseAtrasada == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="avf3" sourceRef="av_decide_open" targetRef="av_timer" name="não" />
+    <bpmn:sequenceFlow id="avf4" sourceRef="av_timer" targetRef="av_detect" />
+    <bpmn:sequenceFlow id="avf5" sourceRef="av_notify" targetRef="av_recv" />
+    <bpmn:sequenceFlow id="avf6" sourceRef="av_recv" targetRef="av_validate" />
+    <bpmn:sequenceFlow id="avf7" sourceRef="av_validate" targetRef="av_decide_valid" />
+    <bpmn:sequenceFlow id="avf8" sourceRef="av_decide_valid" targetRef="av_forward" name="válida">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">elegivel == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="avf9" sourceRef="av_decide_valid" targetRef="av_invalid" name="inválida" />
+    <bpmn:sequenceFlow id="avf10" sourceRef="av_forward" targetRef="av_wait" />
+    <bpmn:sequenceFlow id="avf11" sourceRef="av_wait" targetRef="av_route" />
+    <bpmn:sequenceFlow id="avf12" sourceRef="av_route" targetRef="av_confirm" name="sim">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">resposta.status == 'confirmada'</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="avf13" sourceRef="av_route" targetRef="av_reject" name="não" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="vac_collab">
+      <bpmndi:BPMNShape id="Shape_part_cidadao_v" bpmnElement="part_cidadao_v" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1210" height="232" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_cv_start" bpmnElement="cv_start">
+        <dc:Bounds x="214" y="118" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="152" y="160" width="160" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_cv_view" bpmnElement="cv_view">
+        <dc:Bounds x="330" y="96" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="300" y="126" width="160" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_cv_decide" bpmnElement="cv_decide" isMarkerVisible="true">
+        <dc:Bounds x="510" y="111" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="480" y="167" width="110" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_cv_request" bpmnElement="cv_request">
+        <dc:Bounds x="640" y="96" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="621" y="126" width="138" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_cv_wait" bpmnElement="cv_wait">
+        <dc:Bounds x="820" y="96" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="790" y="126" width="160" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_cv_decide2" bpmnElement="cv_decide2" isMarkerVisible="true">
+        <dc:Bounds x="1000" y="111" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="977" y="167" width="96" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_cv_go" bpmnElement="cv_go">
+        <dc:Bounds x="1130" y="96" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1118" y="126" width="124" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_cv_end_ok" bpmnElement="cv_end_ok">
+        <dc:Bounds x="1310" y="118" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1276.5" y="160" width="103" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_cv_end_defer" bpmnElement="cv_end_defer">
+        <dc:Bounds x="672" y="238" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="635" y="280" width="110" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_cv_end_wait" bpmnElement="cv_end_wait">
+        <dc:Bounds x="1162" y="238" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1104" y="280" width="152" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_cvf1" bpmnElement="cvf1">
+        <di:waypoint x="250" y="136" />
+        <di:waypoint x="330" y="136" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_cvf2" bpmnElement="cvf2">
+        <di:waypoint x="430" y="136" />
+        <di:waypoint x="510" y="136" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_cvf3" bpmnElement="cvf3">
+        <di:waypoint x="560" y="136" />
+        <di:waypoint x="640" y="136" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="646" y="112" width="40" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_cvf4" bpmnElement="cvf4">
+        <di:waypoint x="560" y="136" />
+        <di:waypoint x="616" y="136" />
+        <di:waypoint x="616" y="256" />
+        <di:waypoint x="672" y="256" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="622" y="232" width="40" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_cvf5" bpmnElement="cvf5">
+        <di:waypoint x="740" y="136" />
+        <di:waypoint x="820" y="136" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_cvf6" bpmnElement="cvf6">
+        <di:waypoint x="920" y="136" />
+        <di:waypoint x="1000" y="136" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_cvf7" bpmnElement="cvf7">
+        <di:waypoint x="1050" y="136" />
+        <di:waypoint x="1130" y="136" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1136" y="112" width="82" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_cvf8" bpmnElement="cvf8">
+        <di:waypoint x="1050" y="136" />
+        <di:waypoint x="1106" y="136" />
+        <di:waypoint x="1106" y="256" />
+        <di:waypoint x="1162" y="256" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1112" y="232" width="68" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_cvf9" bpmnElement="cvf9">
+        <di:waypoint x="1230" y="136" />
+        <di:waypoint x="1310" y="136" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Shape_part_app_v" bpmnElement="part_app_v" isHorizontal="true">
+        <dc:Bounds x="160" y="462" width="1700" height="584" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_lane_v_aut" bpmnElement="lane_v_aut" isHorizontal="true">
+        <dc:Bounds x="160" y="462" width="1700" height="232" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_start" bpmnElement="av_start">
+        <dc:Bounds x="214" y="500" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="152" y="542" width="160" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_detect" bpmnElement="av_detect">
+        <dc:Bounds x="330" y="478" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="300" y="508" width="160" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_decide_open" bpmnElement="av_decide_open" isMarkerVisible="true">
+        <dc:Bounds x="510" y="493" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="480" y="549" width="110" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_timer" bpmnElement="av_timer">
+        <dc:Bounds x="672" y="500" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="617.5" y="542" width="145" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_notify" bpmnElement="av_notify">
+        <dc:Bounds x="640" y="598" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="624.5" y="628" width="131" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_lane_v_reg" bpmnElement="lane_v_reg" isHorizontal="true">
+        <dc:Bounds x="160" y="694" width="1700" height="352" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_recv" bpmnElement="av_recv">
+        <dc:Bounds x="820" y="710" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="797.5" y="740" width="145" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_validate" bpmnElement="av_validate">
+        <dc:Bounds x="1000" y="710" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="970.5" y="740" width="159" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_decide_valid" bpmnElement="av_decide_valid" isMarkerVisible="true">
+        <dc:Bounds x="1180" y="725" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1132.5" y="781" width="145" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_invalid" bpmnElement="av_invalid">
+        <dc:Bounds x="1342" y="732" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1287.5" y="774" width="145" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_forward" bpmnElement="av_forward">
+        <dc:Bounds x="1310" y="830" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1298" y="860" width="124" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_wait" bpmnElement="av_wait">
+        <dc:Bounds x="1490" y="830" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1460" y="860" width="160" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_route" bpmnElement="av_route" isMarkerVisible="true">
+        <dc:Bounds x="1670" y="845" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1661" y="901" width="68" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_confirm" bpmnElement="av_confirm">
+        <dc:Bounds x="1800" y="852" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1738.5" y="894" width="159" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_av_reject" bpmnElement="av_reject">
+        <dc:Bounds x="1800" y="972" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1756" y="1014" width="124" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_avf0" bpmnElement="avf0">
+        <di:waypoint x="250" y="518" />
+        <di:waypoint x="330" y="518" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf1" bpmnElement="avf1">
+        <di:waypoint x="430" y="518" />
+        <di:waypoint x="510" y="518" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf2" bpmnElement="avf2">
+        <di:waypoint x="560" y="518" />
+        <di:waypoint x="600" y="518" />
+        <di:waypoint x="600" y="638" />
+        <di:waypoint x="640" y="638" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="606" y="614" width="40" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf3" bpmnElement="avf3">
+        <di:waypoint x="560" y="518" />
+        <di:waypoint x="672" y="518" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="678" y="494" width="40" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf4" bpmnElement="avf4">
+        <di:waypoint x="708" y="518" />
+        <di:waypoint x="728" y="518" />
+        <di:waypoint x="728" y="1080" />
+        <di:waypoint x="310" y="1080" />
+        <di:waypoint x="310" y="518" />
+        <di:waypoint x="330" y="518" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf5" bpmnElement="avf5">
+        <di:waypoint x="740" y="638" />
+        <di:waypoint x="780" y="638" />
+        <di:waypoint x="780" y="750" />
+        <di:waypoint x="820" y="750" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf6" bpmnElement="avf6">
+        <di:waypoint x="920" y="750" />
+        <di:waypoint x="1000" y="750" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf7" bpmnElement="avf7">
+        <di:waypoint x="1100" y="750" />
+        <di:waypoint x="1180" y="750" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf8" bpmnElement="avf8">
+        <di:waypoint x="1230" y="750" />
+        <di:waypoint x="1270" y="750" />
+        <di:waypoint x="1270" y="870" />
+        <di:waypoint x="1310" y="870" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1276" y="846" width="54" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf9" bpmnElement="avf9">
+        <di:waypoint x="1230" y="750" />
+        <di:waypoint x="1342" y="750" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1348" y="726" width="68" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf10" bpmnElement="avf10">
+        <di:waypoint x="1410" y="870" />
+        <di:waypoint x="1490" y="870" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf11" bpmnElement="avf11">
+        <di:waypoint x="1590" y="870" />
+        <di:waypoint x="1670" y="870" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf12" bpmnElement="avf12">
+        <di:waypoint x="1720" y="870" />
+        <di:waypoint x="1800" y="870" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1806" y="846" width="40" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_avf13" bpmnElement="avf13">
+        <di:waypoint x="1720" y="870" />
+        <di:waypoint x="1760" y="870" />
+        <di:waypoint x="1760" y="990" />
+        <di:waypoint x="1800" y="990" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1766" y="966" width="40" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Shape_part_ubs_v" bpmnElement="part_ubs_v" isHorizontal="true">
+        <dc:Bounds x="160" y="1196" width="320" height="120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_mv_lembrete" bpmnElement="mv_lembrete">
+        <di:waypoint x="495" y="462" />
+        <di:waypoint x="495" y="343" />
+        <di:waypoint x="413" y="343" />
+        <di:waypoint x="413" y="312" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="419" y="319" width="124" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_mv_solicitacao" bpmnElement="mv_solicitacao">
+        <di:waypoint x="597" y="312" />
+        <di:waypoint x="597" y="365" />
+        <di:waypoint x="760" y="365" />
+        <di:waypoint x="760" y="462" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="766" y="341" width="180" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_mv_pendencia" bpmnElement="mv_pendencia">
+        <di:waypoint x="1025" y="462" />
+        <di:waypoint x="1025" y="387" />
+        <di:waypoint x="780" y="387" />
+        <di:waypoint x="780" y="312" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="786" y="363" width="131" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_mv_encaminhamento" bpmnElement="mv_encaminhamento">
+        <di:waypoint x="760" y="1046" />
+        <di:waypoint x="760" y="1110" />
+        <di:waypoint x="300" y="1110" />
+        <di:waypoint x="300" y="1196" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="306" y="1086" width="110" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_mv_resposta" bpmnElement="mv_resposta">
+        <di:waypoint x="370" y="1196" />
+        <di:waypoint x="370" y="1132" />
+        <di:waypoint x="1290" y="1132" />
+        <di:waypoint x="1290" y="1046" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1296" y="1108" width="159" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_mv_confirmado" bpmnElement="mv_confirmado">
+        <di:waypoint x="1290" y="462" />
+        <di:waypoint x="1290" y="409" />
+        <di:waypoint x="963" y="409" />
+        <di:waypoint x="963" y="312" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="969" y="385" width="96" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_mv_recusa" bpmnElement="mv_recusa">
+        <di:waypoint x="1555" y="462" />
+        <di:waypoint x="1555" y="431" />
+        <di:waypoint x="1147" y="431" />
+        <di:waypoint x="1147" y="312" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1153" y="407" width="68" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

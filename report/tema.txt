@@ -1,0 +1,70 @@
+GERENCIA DE PROCESSOS DE NEGOCIO - TRABALHO EM GRUPO
+Bacharelado em Sistemas de Informação — Ifes
+
+INTEGRANTE
+Bruno da Fonseca Chevitarese (grupo unipessoal)
+
+TEMA ESCOLHIDO
+Processos de negócio do módulo Saúde do superapp "Cidadão Digital": publicação de
+dados oficiais de saúde e acompanhamento vacinal mediado pelo aplicativo, na
+região da Grande Vitória/ES.
+
+BREVE DESCRIÇÃO
+O tema se integra ao projeto de Iniciação Científica "Cidadão Digital:
+Desenvolvimento de um Super Aplicativo Mobile para Integração de Serviços
+Públicos e Cidadania na Grande Vitória/ES" (Ifes/LEDS, 2026–2027), no qual o
+integrante atua como estudante responsável pelos microsserviços Golang do
+módulo Saúde. Os artefatos deste trabalho (requisitos, processos BPMN e
+protótipos) alimentarão diretamente a Fase 1 do plano de trabalho da IC
+("Elicitação de Requisitos e Prototipação").
+
+O módulo Saúde, descrito na IC como uma vitrine de informações
+georreferenciadas (UPAs, UBSs e campanhas de vacinação via APIs abertas da
+SESA-ES e do OpenStreetMap), será tratado aqui pelo que de fato envolve:
+processos de negócio que colocam essas informações nas mãos do cidadão e
+processos que essa informação ativa (busca vacinal). O domínio reúne múltiplos
+participantes, que trocam mensagens e compartilham dados:
+
+  - Cidadão (Grande Vitória): consome informações, reporta inconsistências e
+    reage a lembretes vacinais;
+  - App Cidadão Digital (backend de Saúde): orquestra coleta, curadoria e
+    publicação de dados; media agendamentos;
+  - SESA-ES: fonte oficial de campanhas de vacinação;
+  - OpenStreetMap: fonte geoespacial das unidades de saúde (UBS/UPA);
+  - UBS de referência: confirma ou recusa vagas na agenda vacinal.
+
+PROCESSOS DE NEGÓCIO PREVISTOS (mínimo de 2, com colaboração BPMN multi-pool)
+
+P1 — Publicação de dados de saúde no Cidadão Digital (âncora).
+Ciclo periódico disparado pela equipe de dados: o backend coleta em paralelo
+as campanhas na API da SESA-ES e as unidades no OpenStreetMap (mensagens entre
+pools), decide por falha de API (adiamento com evento de tempo), normaliza e
+geocodifica, aplica regras de qualidade, escala exceções à curadoria humana —
+alimentada também por reportes de inconsistência feitos pelos cidadãos — e,
+íntegros os dados, atualiza o cache e notifica os cidadãos sobre campanhas
+ativas. Objetivo: manter a vitrine de saúde exata e confiável. Resultado:
+dados publicados e cidadãos notificados.
+
+P2 — Acompanhamento vacinal mediado pelo app.
+A rota diária do app detecta doses em atraso na carteira do cidadão
+(reavaliada em ciclo de 7 dias por evento de tempo), notifica-o e aguarda sua
+solicitação de agendamento; valida a elegibilidade, encaminha o pedido à UBS e
+roteia a resposta (confirmação com data e local, ou recusa por falta de vaga),
+devolvendo o desfecho ao cidadão. Objetivo: reduzir o abandono do esquema
+vacinal. Resultado: dose agendada, ou cidadão reorientado.
+
+P3 (reserva, se necessário) — Solicitação de informação sobre vaga /
+encaminhamento: compartilha os mesmos pools e o evento de negócio "campanha de
+vacinação iniciada".
+
+DELIMITAÇÃO DE ESCOPO
+Dentro: publicação georreferenciada de unidades e campanhas (dados abertos
+oficiais), notificações ao cidadão, fluxo de reporte de inconsistência,
+protótipos de telas, processos BPMN completos (P1 e P2) e o backend de saúde
+em Golang descrito na IC.
+Fora: integração transacional com sistemas oficiais de regulação do SUS (não
+existem APIs públicas para agendamento real — o fluxo do P2 é MEDIADO PELO APP
+e prototipado, condicionado a parcerias futuras, conforme o próprio projeto de
+IC); verificação etária por IA (ECA Digital), tratada apenas como regra de
+negócio transversal; e o desenvolvimento integral do aplicativo mobile
+(realizado pelo grupo de IC, não por este trabalho).

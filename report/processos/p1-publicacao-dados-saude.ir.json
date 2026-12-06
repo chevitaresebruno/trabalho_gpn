@@ -1,0 +1,100 @@
+{
+  "version": "1.1",
+  "collaboration": {
+    "id": "pub_saude_collab",
+    "participants": [
+      {
+        "id": "part_cidadao",
+        "name": "Cidadão (Grande Vitória)",
+        "process": {
+          "id": "proc_cidadao_p1",
+          "name": "Consumir e validar a informação publicada"
+        },
+        "nodes": [
+          {"id": "cid_start", "type": "messageStartEvent", "name": "Notificação de campanha recebida"},
+          {"id": "cid_view", "type": "userTask", "name": "Consultar unidade ou campanha no app"},
+          {"id": "cid_decide", "type": "exclusiveGateway", "name": "Dado divergente da realidade?"},
+          {"id": "cid_report", "type": "sendTask", "name": "Reportar inconsistência"},
+          {"id": "cid_end_report", "type": "endEvent", "name": "Reporte enviado"},
+          {"id": "cid_end_ok", "type": "endEvent", "name": "Consulta concluída"}
+        ],
+        "flows": [
+          {"id": "cf1", "from": "cid_start", "to": "cid_view"},
+          {"id": "cf2", "from": "cid_view", "to": "cid_decide"},
+          {"id": "cf3", "from": "cid_decide", "to": "cid_report", "name": "sim", "condition": "usuario.confirmouDivergencia == true"},
+          {"id": "cf4", "from": "cid_decide", "to": "cid_end_ok", "name": "não", "isDefault": true},
+          {"id": "cf5", "from": "cid_report", "to": "cid_end_report"}
+        ]
+      },
+      {
+        "id": "part_app",
+        "name": "App Cidadão Digital (backend de Saúde)",
+        "process": {
+          "id": "proc_pub_app",
+          "name": "Publicação de dados de saúde oficiais",
+          "lanes": [
+            {"id": "lane_coleta", "name": "Coleta"},
+            {"id": "lane_curadoria", "name": "Curadoria"},
+            {"id": "lane_publicacao", "name": "Publicação"}
+          ]
+        },
+        "nodes": [
+          {"id": "app_start", "type": "startEvent", "name": "Ciclo iniciado pela equipe de dados", "lane": "lane_coleta"},
+          {"id": "app_timer", "type": "intermediateTimerEvent", "name": "Aguardar 12h", "timer": "PT12H", "lane": "lane_coleta"},
+          {"id": "app_split", "type": "parallelGateway", "name": "Coletar em paralelo", "lane": "lane_coleta"},
+          {"id": "app_req_sesa", "type": "sendTask", "name": "Solicitar campanhas (API SESA-ES)", "lane": "lane_coleta"},
+          {"id": "app_resp_sesa", "type": "receiveTask", "name": "Receber campanhas", "lane": "lane_coleta"},
+          {"id": "app_req_osm", "type": "sendTask", "name": "Solicitar unidades (OpenStreetMap)", "lane": "lane_coleta"},
+          {"id": "app_resp_osm", "type": "receiveTask", "name": "Receber GeoJSON", "lane": "lane_coleta"},
+          {"id": "app_join", "type": "parallelGateway", "name": "Concluir coletas", "lane": "lane_coleta"},
+          {"id": "app_decide_api", "type": "exclusiveGateway", "name": "APIs responderam?", "lane": "lane_curadoria"},
+          {"id": "app_retry", "type": "endEvent", "name": "Adiar ciclo (falha de API)", "lane": "lane_curadoria"},
+          {"id": "app_normalize", "type": "serviceTask", "name": "Normalizar e geocodificar", "lane": "lane_curadoria"},
+          {"id": "app_quality", "type": "businessRuleTask", "name": "Regras de qualidade dos dados", "lane": "lane_curadoria"},
+          {"id": "app_decide_quality", "type": "exclusiveGateway", "name": "Dados íntegros?", "lane": "lane_curadoria"},
+          {"id": "app_manual", "type": "manualTask", "name": "Curadoria manual da exceção", "lane": "lane_curadoria"},
+          {"id": "app_cache", "type": "serviceTask", "name": "Atualizar cache e camadas do mapa", "lane": "lane_publicacao"},
+          {"id": "app_notify", "type": "sendTask", "name": "Notificar cidadãos (nova campanha)", "lane": "lane_publicacao"},
+          {"id": "app_end", "type": "endEvent", "name": "Dados publicados", "lane": "lane_publicacao"},
+          {"id": "app_end_manual", "type": "endEvent", "name": "Publicação escalada", "lane": "lane_curadoria"}
+        ],
+        "flows": [
+          {"id": "af1", "from": "app_start", "to": "app_timer"},
+          {"id": "af2", "from": "app_timer", "to": "app_split"},
+          {"id": "af3", "from": "app_split", "to": "app_req_sesa"},
+          {"id": "af4", "from": "app_split", "to": "app_req_osm"},
+          {"id": "af5", "from": "app_req_sesa", "to": "app_resp_sesa"},
+          {"id": "af6", "from": "app_req_osm", "to": "app_resp_osm"},
+          {"id": "af7", "from": "app_resp_sesa", "to": "app_join"},
+          {"id": "af8", "from": "app_resp_osm", "to": "app_join"},
+          {"id": "af9", "from": "app_join", "to": "app_decide_api"},
+          {"id": "af10", "from": "app_decide_api", "to": "app_normalize", "name": "ok", "condition": "falhas.api == 0"},
+          {"id": "af11", "from": "app_decide_api", "to": "app_retry", "name": "falha", "isDefault": true},
+          {"id": "af12", "from": "app_normalize", "to": "app_quality"},
+          {"id": "af13", "from": "app_quality", "to": "app_decide_quality"},
+          {"id": "af14", "from": "app_decide_quality", "to": "app_cache", "name": "íntegros", "condition": "regras.violadas == 0"},
+          {"id": "af15", "from": "app_decide_quality", "to": "app_manual", "name": "exceção", "isDefault": true},
+          {"id": "af16", "from": "app_manual", "to": "app_end_manual"},
+          {"id": "af17", "from": "app_cache", "to": "app_notify"},
+          {"id": "af18", "from": "app_notify", "to": "app_end"}
+        ]
+      },
+      {
+        "id": "part_sesa",
+        "name": "SESA-ES"
+      },
+      {
+        "id": "part_osm",
+        "name": "OpenStreetMap"
+      }
+    ],
+    "messageFlows": [
+      {"id": "mf_req_sesa", "name": "GET /campanhas", "from": "app_req_sesa", "to": "part_sesa"},
+      {"id": "mf_resp_sesa", "name": "payload de campanhas", "from": "part_sesa", "to": "app_resp_sesa"},
+      {"id": "mf_req_osm", "name": "query de unidades de saúde", "from": "app_req_osm", "to": "part_osm"},
+      {"id": "mf_resp_osm", "name": "GeoJSON validado", "from": "part_osm", "to": "app_resp_osm"},
+      {"id": "mf_notify", "name": "campanha ativa publicada", "from": "app_notify", "to": "cid_start"},
+      {"id": "mf_report", "name": "reporte de inconsistência", "from": "cid_report", "to": "app_manual"}
+    ]
+  }
+}
